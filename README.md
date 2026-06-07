@@ -124,4 +124,4 @@ Aktarım başladıktan sonra log konsolunda şu akış görülmektedir:
 ---
 
 ## Video Sunumu
-*   **Sunum Videosu Linki:** [YOUTUBE_VIDEO_LINK_BURAYA_GELECEK] *(Lütfen buraya kendi kaydettiğiniz anlatım videonuzun YouTube linkini yapıştırın!)*
+*   **Sunum Videosu Linki:** 
