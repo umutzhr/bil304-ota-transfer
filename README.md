@@ -27,10 +27,10 @@ Bellenim imajı 64 baytlık bloklar halinde gönderilmektedir. Paket yapısı a�
 
 ```c
 typedef struct {
-  uint16_t block_id;   // Blok numarası (0'dan başlar)
-  uint8_t data_len;    // Paket içindeki gerçek veri miktarı
-  uint8_t checksum;    // Paket XOR checksum değeri
-  uint8_t payload[64]; // 64 baytlık firmware verisi
+  uint16_t block_id;  
+  uint8_t data_len; 
+  uint8_t checksum; 
+  uint8_t payload[64];
 } __attribute__((packed)) ota_packet_t;
 ```
 
