@@ -124,4 +124,4 @@ Aktarım başladıktan sonra log konsolunda şu akış görülmektedir:
 ---
 
 ## Video Sunumu
-*   **Sunum Videosu Linki:** 
+*   **Sunum Videosu Linki:** https://www.youtube.com/watch?v=DR5SefI6DuE
