@@ -239,6 +239,7 @@ PROCESS_THREAD(udp_server_process, ev, data)
           LOG_INFO("Whole-image verification SUCCESSFUL!\n");
           // The exact Turkish sentence required by the guidelines (using ASCII for terminal safety):
           LOG_INFO("Yuklenmeye hazir yeni firmware alimi tamamlandi.\n");
+          etimer_stop(&alive_timer);
         } else {
           LOG_ERR("Whole-image verification FAILED! CRC mismatch.\n");
         }
