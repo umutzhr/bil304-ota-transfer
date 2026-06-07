@@ -1,7 +1,7 @@
 /*
- * Ondokuz Mayıs Üniversitesi
- * BİL 304 - İşletim Sistemleri Dönem Ödevi
- * Hazırlayan: Umut Zehir (20060330)
+ * Ondokuz Mayis University
+ * BIL 304 - Operating Systems Term Project
+ * Prepared by: Umut Zehir (20060330)
  */
 #include "contiki.h"
 #include "net/routing/routing.h"
@@ -63,11 +63,11 @@ udp_rx_callback(struct simple_udp_connection *c,
   if(datalen == sizeof(ota_ack_t)) {
     ota_ack_t *ack = (ota_ack_t *)data;
     if(ack->status == 0) {
-      LOG_INFO("Client received ACK for block %u\n", ack->block_id);
+      LOG_INFO("Istemci blok %u icin ACK aldi\n", ack->block_id);
       process_post(&udp_client_process, ota_ack_event, (void *)(uintptr_t)ack->block_id);
     }
   } else {
-    LOG_WARN("Received response of unexpected length: %u\n", datalen);
+    LOG_WARN("Beklenmeyen boyutta yanit alindi: %u\n", datalen);
   }
 }
 /*---------------------------------------------------------------------------*/
@@ -97,11 +97,11 @@ PROCESS_THREAD(udp_client_process, ev, data)
     if(NETSTACK_ROUTING.node_is_reachable() &&
        NETSTACK_ROUTING.get_root_ipaddr(&dest_ipaddr)) {
       if(node_id == 2) {
-        LOG_INFO("Network reachable! Starting reliable OTA transfer of %u blocks...\n", total_blocks);
+        LOG_INFO("Ag erisilebilir! %u blokluk guvenilir OTA aktarimi baslatiliyor...\n", total_blocks);
         break;
       }
     } else {
-      LOG_INFO("Network not reachable yet. Retrying...\n");
+      LOG_INFO("Ag henuz erisilebilir degil. Tekrar deneniyor...\n");
     }
   }
 
@@ -125,7 +125,7 @@ PROCESS_THREAD(udp_client_process, ev, data)
     packet.checksum = cksum;
 
     // 2. Send the packet
-    LOG_INFO("Sending block %u/%u (len: %u, offset: %lu)\n", 
+    LOG_INFO("Blok %u/%u gonderiliyor (boyut: %u, offset: %lu)\n", 
              current_block + 1, total_blocks, packet.data_len, offset);
     simple_udp_sendto(&udp_conn, &packet, sizeof(ota_packet_t), &dest_ipaddr);
 
@@ -151,14 +151,14 @@ PROCESS_THREAD(udp_client_process, ev, data)
         }
       } else if(ev == PROCESS_EVENT_TIMER && data == &timeout_timer) {
         // Timeout expired, retransmit block
-        LOG_INFO("Timeout expired for block %u. Retransmitting...\n", current_block);
+        LOG_INFO("Blok %u icin zaman asimi! Yeniden gonderiliyor...\n", current_block);
         simple_udp_sendto(&udp_conn, &packet, sizeof(ota_packet_t), &dest_ipaddr);
         etimer_set(&timeout_timer, TIMEOUT_VAL);
       }
     }
   }
 
-  LOG_INFO("OTA Transmission complete! Successfully sent %u blocks.\n", total_blocks);
+  LOG_INFO("OTA Aktarimi tamamlandi! %u blok basariyla gonderildi.\n", total_blocks);
 
   PROCESS_END();
 }

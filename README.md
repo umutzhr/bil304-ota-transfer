@@ -93,21 +93,21 @@ Kısıtlı bellek koşulları nedeniyle SHA-256 veya MD5 gibi ağır algoritmala
 Aktarım başladıktan sonra log konsolunda şu akış görülmektedir:
 
 ```text
-01:11.837	ID:2	[INFO: App       ] Network reachable! Starting reliable OTA transfer of 313 blocks...
-01:11.842	ID:2	[INFO: App       ] Sending block 1/313 (len: 64, offset: 0)
-01:11.880	ID:1	[INFO: App       ] Received block 0 (len: 64)
-01:11.884	ID:1	[INFO: App       ] Sending ACK for block 0
-01:11.932	ID:2	[INFO: App       ] Client received ACK for block 0
+01:11.837	ID:2	[INFO: App       ] Ag erisilebilir! 313 blokluk guvenilir OTA aktarimi baslatiliyor...
+01:11.842	ID:2	[INFO: App       ] Blok 1/313 gonderiliyor (boyut: 64, offset: 0)
+01:11.880	ID:1	[INFO: App       ] Blok 0 alindi (boyut: 64)
+01:11.884	ID:1	[INFO: App       ] Blok 0 icin ACK gonderiliyor
+01:11.932	ID:2	[INFO: App       ] Istemci blok 0 icin ACK aldi
 ...
-02:19.966	ID:1	[INFO: App       ] Received block 312 (len: 32)
-02:19.970	ID:1	[INFO: App       ] Sending ACK for block 312
-02:19.979	ID:1	[INFO: App       ] All blocks received successfully. Total size: 20000 bytes.
-02:19.983	ID:1	[INFO: App       ] Starting whole-image verification...
-02:19.991	ID:1	[INFO: App       ] Final verification CRC32: 0xf34366fd (Expected: 0xf34366fd)
-02:19.995	ID:1	[INFO: App       ] Whole-image verification SUCCESSFUL!
-02:19.995	ID:1	[INFO: App       ] Yüklenmeye hazır yeni firmware alımı tamamlandı.
-02:20.025	ID:2	[INFO: App       ] Client received ACK for block 312
-02:20.118	ID:2	[INFO: App       ] OTA Transmission complete! Successfully sent 313 blocks.
+02:19.966	ID:1	[INFO: App       ] Blok 312 alindi (boyut: 32)
+02:19.970	ID:1	[INFO: App       ] Blok 312 icin ACK gonderiliyor
+02:19.979	ID:1	[INFO: App       ] Tum bloklar basariyla alindi. Toplam boyut: 20000 bayt.
+02:19.983	ID:1	[INFO: App       ] Tum imaj dogrulamasi baslatiliyor...
+02:19.991	ID:1	[INFO: App       ] Son dogrulama CRC32: 0xf34366fd (Beklenen: 0xf34366fd)
+02:19.995	ID:1	[INFO: App       ] Tum imaj dogrulamasi BASARILI!
+02:19.999	ID:1	[INFO: App       ] Yuklenmeye hazir yeni firmware alimi tamamlandi.
+02:20.025	ID:2	[INFO: App       ] Istemci blok 312 icin ACK aldi
+02:20.118	ID:2	[INFO: App       ] OTA Aktarimi tamamlandi! 313 blok basariyla gonderildi.
 ```
 
 ---

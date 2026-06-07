@@ -1,7 +1,7 @@
 /*
- * Ondokuz Mayıs Üniversitesi
- * BİL 304 - İşletim Sistemleri Dönem Ödevi
- * Hazırlayan: Umut Zehir (20060330)
+ * Ondokuz Mayis University
+ * BIL 304 - Operating Systems Term Project
+ * Prepared by: Umut Zehir (20060330)
  */
 #include "contiki.h"
 #include "net/routing/routing.h"
@@ -115,7 +115,7 @@ udp_rx_callback(struct simple_udp_connection *c,
   (void)receiver_port;
 
   if(datalen != sizeof(ota_packet_t)) {
-    LOG_ERR("Received packet of invalid size: %u\n", datalen);
+    LOG_ERR("Gecersiz boyutta paket alindi: %u\n", datalen);
     return;
   }
 
@@ -134,9 +134,9 @@ PROCESS_THREAD(udp_server_process, ev, data)
   ota_write_event = process_alloc_event();
 
   /* Format Coffee FS on startup */
-  LOG_INFO("Formatting Coffee FS...\n");
+  LOG_INFO("Coffee FS formatlaniyor...\n");
   cfs_coffee_format();
-  LOG_INFO("Coffee FS formatted!\n");
+  LOG_INFO("Coffee FS formatlandi!\n");
 
   /* Initialize DAG root */
   NETSTACK_ROUTING.root_start();
@@ -152,7 +152,7 @@ PROCESS_THREAD(udp_server_process, ev, data)
     PROCESS_WAIT_EVENT();
 
     if(ev == PROCESS_EVENT_TIMER && data == &alive_timer) {
-      LOG_INFO("Server alive. expected_block: %u, total_written: %lu\n", expected_block, (unsigned long)total_written);
+      LOG_INFO("Sunucu aktif. expected_block: %u, total_written: %lu\n", expected_block, (unsigned long)total_written);
       etimer_reset(&alive_timer);
     } else if(ev == ota_write_event) {
       // 1. Verify packet checksum (XOR of payload)
@@ -162,16 +162,16 @@ PROCESS_THREAD(udp_server_process, ev, data)
         cksum ^= rx_packet.payload[i];
       }
       if(cksum != rx_packet.checksum) {
-        LOG_ERR("Checksum mismatch for block %u! Expected %02x, calculated %02x. Packet dropped.\n",
+        LOG_ERR("Blok %u icin checksum uyumsuzlugu! Beklenen %02x, hesaplanan %02x. Paket dusuruldu.\n",
                 rx_packet.block_id, rx_packet.checksum, cksum);
         continue;
       }
 
-      LOG_INFO("Received block %u (len: %u)\n", rx_packet.block_id, rx_packet.data_len);
+      LOG_INFO("Blok %u alindi (boyut: %u)\n", rx_packet.block_id, rx_packet.data_len);
 
       // Reset receiver state if client restarted from block 0
       if(rx_packet.block_id == 0 && expected_block != 0) {
-        LOG_INFO("Client restarted transmission. Resetting state.\n");
+        LOG_INFO("Istemci iletimi yeniden baslatti. Durum sifirlaniyor.\n");
         expected_block = 0;
         total_written = 0;
       }
@@ -189,22 +189,22 @@ PROCESS_THREAD(udp_server_process, ev, data)
           cfs_close(write_fd);
 
           if(written != rx_packet.data_len) {
-            LOG_ERR("Write failure on block %u!\n", rx_packet.block_id);
+            LOG_ERR("Blok %u yazma hatasi!\n", rx_packet.block_id);
             continue;
           }
           total_written += written;
           expected_block++;
         } else {
-          LOG_ERR("Failed to open file ota-fw.bin for writing!\n");
+          LOG_ERR("Yazma icin ota-fw.bin dosyasi acilamadi!\n");
           continue;
         }
       } else if(rx_packet.block_id < expected_block) {
         // Already saved this block, sender missed ACK. Re-ACK.
-        LOG_INFO("Duplicate block %u received (expected %u). Re-sending ACK.\n",
+        LOG_INFO("Cift blok %u alindi (beklenen %u). ACK yeniden gonderiliyor.\n",
                  rx_packet.block_id, expected_block);
       } else {
         // Future block received, dropped to maintain in-order Stop-and-Wait
-        LOG_WARN("Out-of-order block %u received (expected %u). Dropped.\n",
+        LOG_WARN("Sira disi blok %u alindi (beklenen %u). Paket dusuruldu.\n",
                  rx_packet.block_id, expected_block);
         continue;
       }
@@ -213,35 +213,35 @@ PROCESS_THREAD(udp_server_process, ev, data)
       ota_ack_t ack;
       ack.block_id = rx_packet.block_id;
       ack.status = 0; // OK
-      LOG_INFO("Sending ACK for block %u\n", ack.block_id);
+      LOG_INFO("Blok %u icin ACK gonderiliyor\n", ack.block_id);
       simple_udp_sendto(&udp_conn, &ack, sizeof(ota_ack_t), &sender_ip);
 
       // 4. Verify whole image once all data is received
       if(total_written == FIRMWARE_SIZE) {
-        LOG_INFO("All blocks received successfully. Total size: %lu bytes.\n", total_written);
+        LOG_INFO("Tum bloklar basariyla alindi. Toplam boyut: %lu bayt.\n", total_written);
 
         // Perform whole-image CRC32 verification
-        LOG_INFO("Starting whole-image verification...\n");
+        LOG_INFO("Tum imaj dogrulamasi baslatiliyor...\n");
 
         int read_fd = cfs_open("ota-fw.bin", CFS_READ);
         if(read_fd < 0) {
-          LOG_ERR("Failed to open ota-fw.bin for verification read!\n");
+          LOG_ERR("Dogrulama okumasi icin ota-fw.bin acilamadi!\n");
           continue;
         }
 
         uint32_t file_crc = ~incremental_crc;
         cfs_close(read_fd);
 
-        LOG_INFO("Final verification CRC32: 0x%08lx (Expected: 0x%08lx)\n",
+        LOG_INFO("Son dogrulama CRC32: 0x%08lx (Beklenen: 0x%08lx)\n",
                  (unsigned long)file_crc, (unsigned long)EXPECTED_CRC);
 
         if(file_crc == EXPECTED_CRC) {
-          LOG_INFO("Whole-image verification SUCCESSFUL!\n");
+          LOG_INFO("Tum imaj dogrulamasi BASARILI!\n");
           // The exact Turkish sentence required by the guidelines (using ASCII for terminal safety):
           LOG_INFO("Yuklenmeye hazir yeni firmware alimi tamamlandi.\n");
           etimer_stop(&alive_timer);
         } else {
-          LOG_ERR("Whole-image verification FAILED! CRC mismatch.\n");
+          LOG_ERR("Tum imaj dogrulamasi BASARISIZ! CRC uyumsuzlugu.\n");
         }
       }
     }
