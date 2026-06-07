@@ -1,7 +1,7 @@
 /*
- * Ondokuz Mayis University
- * BIL 304 - Operating Systems Term Project
- * Prepared by: Umut Zehir (20060330)
+ * Ondokuz Mayıs Üniversitesi
+ * BİL 304 - İşletim Sistemleri Dönem Ödevi
+ * Hazırlayan: Umut Zehir (20060330)
  */
 #include "contiki.h"
 #include "net/routing/routing.h"
@@ -24,7 +24,7 @@
 #define FIRMWARE_SIZE   20000u
 #define EXPECTED_CRC    0xf34366fdu
 
-// OTA Packet structure
+// OTA Paket yapısı
 typedef struct {
   uint16_t block_id;
   uint8_t data_len;
@@ -32,7 +32,7 @@ typedef struct {
   uint8_t payload[BLOCK_SIZE];
 } __attribute__((packed)) ota_packet_t;
 
-// OTA ACK structure
+// OTA ACK yapısı
 typedef struct {
   uint16_t block_id;
   uint8_t status;
@@ -47,7 +47,7 @@ static ota_packet_t rx_packet;
 static uip_ipaddr_t sender_ip;
 static process_event_t ota_write_event;
 
-/* Helper function for running CRC32 calculations */
+/* CRC32 hesaplamalarını çalıştıran yardımcı fonksiyon */
 static uint32_t
 crc32_run(uint32_t crc, const uint8_t *buf, unsigned len)
 {
@@ -66,7 +66,7 @@ crc32_run(uint32_t crc, const uint8_t *buf, unsigned len)
   return crc;
 }
 
-/* Mock Coffee CFS to bypass Cooja/MSPSim Zolertia Z1 SPI flash emulation lockup bug */
+/* Cooja/MSPSim Zolertia Z1 SPI flash emülasyonu kilitlenme hatasını aşmak için Sahte Coffee CFS */
 static uint32_t incremental_crc = 0xFFFFFFFFu;
 
 static int mock_cfs_coffee_format(void) {
@@ -119,7 +119,7 @@ udp_rx_callback(struct simple_udp_connection *c,
     return;
   }
 
-  // Copy received block to global buffer and post event to main loop
+  // Alınan bloğu genel ara belleğe kopyala ve ana döngüye olay gönder
   memcpy(&rx_packet, data, sizeof(ota_packet_t));
   uip_ipaddr_copy(&sender_ip, sender_addr);
   process_post(&udp_server_process, ota_write_event, NULL);
@@ -133,19 +133,19 @@ PROCESS_THREAD(udp_server_process, ev, data)
 
   ota_write_event = process_alloc_event();
 
-  /* Format Coffee FS on startup */
+  /* Başlangıçta Coffee FS'i formatla */
   LOG_INFO("Coffee FS formatlaniyor...\n");
   cfs_coffee_format();
   LOG_INFO("Coffee FS formatlandi!\n");
 
-  /* Initialize DAG root */
+  /* DAG kökünü başlat */
   NETSTACK_ROUTING.root_start();
 
-  /* Initialize UDP connection */
+  /* UDP bağlantısını başlat */
   simple_udp_register(&udp_conn, UDP_SERVER_PORT, NULL,
                       UDP_CLIENT_PORT, udp_rx_callback);
 
-  /* Set periodic alive timer */
+  /* Periyodik hayatta kalma zamanlayıcısını ayarla */
   etimer_set(&alive_timer, CLOCK_SECOND * 10);
 
   while(1) {
@@ -155,7 +155,7 @@ PROCESS_THREAD(udp_server_process, ev, data)
       LOG_INFO("Sunucu aktif. expected_block: %u, total_written: %lu\n", expected_block, (unsigned long)total_written);
       etimer_reset(&alive_timer);
     } else if(ev == ota_write_event) {
-      // 1. Verify packet checksum (XOR of payload)
+      // 1. Paket checksum doğrulaması yap (yükün XOR'u)
       uint8_t cksum = 0;
       int i;
       for(i = 0; i < rx_packet.data_len; i++) {
@@ -169,20 +169,20 @@ PROCESS_THREAD(udp_server_process, ev, data)
 
       LOG_INFO("Blok %u alindi (boyut: %u)\n", rx_packet.block_id, rx_packet.data_len);
 
-      // Reset receiver state if client restarted from block 0
+      // İstemci blok 0'dan yeniden başladıysa alıcı durumunu sıfırla
       if(rx_packet.block_id == 0 && expected_block != 0) {
         LOG_INFO("Istemci iletimi yeniden baslatti. Durum sifirlaniyor.\n");
         expected_block = 0;
         total_written = 0;
       }
 
-      // 2. Handle block writing
+      // 2. Blok yazma işlemini gerçekleştir
       if(rx_packet.block_id == expected_block) {
         if(rx_packet.block_id == 0) {
           cfs_remove("ota-fw.bin");
         }
 
-        // Open, write, close for each block to ensure stability on Z1
+        // Z1 platformunda kararlılık sağlamak için her blok için aç, yaz ve kapat
         int write_fd = cfs_open("ota-fw.bin", CFS_WRITE | CFS_APPEND);
         if(write_fd >= 0) {
           int written = cfs_write(write_fd, rx_packet.payload, rx_packet.data_len);
@@ -199,28 +199,28 @@ PROCESS_THREAD(udp_server_process, ev, data)
           continue;
         }
       } else if(rx_packet.block_id < expected_block) {
-        // Already saved this block, sender missed ACK. Re-ACK.
+        // Bu blok zaten kaydedildi, gönderici ACK'yi kaçırdı. Tekrar ACK gönder.
         LOG_INFO("Cift blok %u alindi (beklenen %u). ACK yeniden gonderiliyor.\n",
                  rx_packet.block_id, expected_block);
       } else {
-        // Future block received, dropped to maintain in-order Stop-and-Wait
+        // Sıra dışı gelecek bloğu alındı, Dur-Bekle sırasını korumak için düşürüldü
         LOG_WARN("Sira disi blok %u alindi (beklenen %u). Paket dusuruldu.\n",
                  rx_packet.block_id, expected_block);
         continue;
       }
 
-      // 3. Send ACK back to the client
+      // 3. İstemciye ACK paketini geri gönder
       ota_ack_t ack;
       ack.block_id = rx_packet.block_id;
       ack.status = 0; // OK
       LOG_INFO("Blok %u icin ACK gonderiliyor\n", ack.block_id);
       simple_udp_sendto(&udp_conn, &ack, sizeof(ota_ack_t), &sender_ip);
 
-      // 4. Verify whole image once all data is received
+      // 4. Tüm veriler alındığında imajın tamamını doğrula
       if(total_written == FIRMWARE_SIZE) {
         LOG_INFO("Tum bloklar basariyla alindi. Toplam boyut: %lu bayt.\n", total_written);
 
-        // Perform whole-image CRC32 verification
+        // Tüm imaj için CRC32 doğrulaması gerçekleştir
         LOG_INFO("Tum imaj dogrulamasi baslatiliyor...\n");
 
         int read_fd = cfs_open("ota-fw.bin", CFS_READ);
@@ -237,7 +237,7 @@ PROCESS_THREAD(udp_server_process, ev, data)
 
         if(file_crc == EXPECTED_CRC) {
           LOG_INFO("Tum imaj dogrulamasi BASARILI!\n");
-          // The exact Turkish sentence required by the guidelines (using ASCII for terminal safety):
+          // Yönergede istenen tam Türkçe cümle (terminal güvenliği için ASCII karakterler kullanılarak):
           LOG_INFO("Yuklenmeye hazir yeni firmware alimi tamamlandi.\n");
           etimer_stop(&alive_timer);
         } else {

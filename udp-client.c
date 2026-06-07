@@ -1,7 +1,7 @@
 /*
- * Ondokuz Mayis University
- * BIL 304 - Operating Systems Term Project
- * Prepared by: Umut Zehir (20060330)
+ * Ondokuz Mayıs Üniversitesi
+ * BİL 304 - İşletim Sistemleri Dönem Ödevi
+ * Hazırlayan: Umut Zehir (20060330)
  */
 #include "contiki.h"
 #include "net/routing/routing.h"
@@ -25,7 +25,7 @@
 #define BLOCK_SIZE      64
 #define TIMEOUT_VAL     (CLOCK_SECOND * 1.5)
 
-// OTA Packet structure
+// OTA Paket yapısı
 typedef struct {
   uint16_t block_id;
   uint8_t data_len;
@@ -33,7 +33,7 @@ typedef struct {
   uint8_t payload[BLOCK_SIZE];
 } __attribute__((packed)) ota_packet_t;
 
-// OTA ACK structure
+// OTA ACK yapısı
 typedef struct {
   uint16_t block_id;
   uint8_t status;
@@ -84,11 +84,11 @@ PROCESS_THREAD(udp_client_process, ev, data)
   ota_ack_event = process_alloc_event();
   total_blocks = (FIRMWARE_SIZE + BLOCK_SIZE - 1) / BLOCK_SIZE;
 
-  /* Initialize UDP connection */
+  /* UDP bağlantısını başlat */
   simple_udp_register(&udp_conn, UDP_CLIENT_PORT, NULL,
                       UDP_SERVER_PORT, udp_rx_callback);
 
-  /* Wait until network is ready and node is ID 2 */
+  /* Ağ hazır olana ve düğüm ID'si 2 olana kadar bekle */
   while(1) {
     static struct etimer wait_timer;
     etimer_set(&wait_timer, CLOCK_SECOND * 5);
@@ -105,18 +105,18 @@ PROCESS_THREAD(udp_client_process, ev, data)
     }
   }
 
-  /* Reliable Block Transmission Loop */
+  /* Güvenilir Blok İletim Döngüsü */
   while(current_block < total_blocks) {
-    // 1. Construct the packet
+    // 1. Paketi oluştur
     packet.block_id = current_block;
     uint32_t offset = (uint32_t)current_block * BLOCK_SIZE;
     uint32_t remaining = FIRMWARE_SIZE - offset;
     packet.data_len = (remaining < BLOCK_SIZE) ? remaining : BLOCK_SIZE;
 
-    // Copy block data from hex array
+    // Blok verisini hex dizisinden kopyala
     memcpy(packet.payload, &firmware_data[offset], packet.data_len);
 
-    // Compute simple XOR checksum of the payload
+    // Yükün basit XOR checksum'ını hesapla
     uint8_t cksum = 0;
     int i;
     for(i = 0; i < packet.data_len; i++) {
@@ -124,25 +124,25 @@ PROCESS_THREAD(udp_client_process, ev, data)
     }
     packet.checksum = cksum;
 
-    // 2. Send the packet
+    // 2. Paketi gönder
     LOG_INFO("Blok %u/%u gonderiliyor (boyut: %u, offset: %lu)\n", 
              current_block + 1, total_blocks, packet.data_len, offset);
     simple_udp_sendto(&udp_conn, &packet, sizeof(ota_packet_t), &dest_ipaddr);
 
-    // 3. Set retransmission timer
+    // 3. Yeniden iletim zamanlayıcısını ayarla
     etimer_set(&timeout_timer, TIMEOUT_VAL);
 
-    // 4. Wait for ACK event or timeout
+    // 4. ACK olayı veya zaman aşımı için bekle
     while(1) {
       PROCESS_WAIT_EVENT();
 
       if(ev == ota_ack_event) {
         uint16_t acked_block = (uint16_t)(uintptr_t)data;
         if(acked_block == current_block) {
-          // Correct block was ACKed, advance to next block
+          // Doğru blok ACK'lendi, bir sonraki bloğa geç
           current_block++;
           
-          // Wait 100ms before sending the next block to allow queues to clear
+          // Kuyrukların temizlenmesi için sonraki bloğu göndermeden önce 100ms bekle
           static struct etimer delay_timer;
           etimer_set(&delay_timer, CLOCK_SECOND / 10);
           PROCESS_WAIT_EVENT_UNTIL(etimer_expired(&delay_timer));
@@ -150,7 +150,7 @@ PROCESS_THREAD(udp_client_process, ev, data)
           break;
         }
       } else if(ev == PROCESS_EVENT_TIMER && data == &timeout_timer) {
-        // Timeout expired, retransmit block
+        // Zaman aşımı süresi doldu, bloğu yeniden gönder
         LOG_INFO("Blok %u icin zaman asimi! Yeniden gonderiliyor...\n", current_block);
         simple_udp_sendto(&udp_conn, &packet, sizeof(ota_packet_t), &dest_ipaddr);
         etimer_set(&timeout_timer, TIMEOUT_VAL);
